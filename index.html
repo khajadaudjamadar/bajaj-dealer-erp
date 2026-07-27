@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ridgeline ERP — Bajaj Dealership</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --ink:#1a2332;
+    --steel:#445068;
+    --steel-light:#8a93a6;
+    --paper:#f6f5f1;
+    --panel:#ffffff;
+    --line:#e2e0d8;
+    --amber:#d97b29;
+    --amber-dark:#a85c1a;
+    --amber-tint:#fbe9d8;
+    --green:#2f8a5b;
+    --green-tint:#e2f2e9;
+    --red:#c0392b;
+    --red-tint:#fbe6e3;
+    --radius:8px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;
+    min-height:100vh;
+  }
+  h1,h2,h3,.brand,.nav-item,.tab-label{font-family:'Oswald',sans-serif; letter-spacing:0.02em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  /* Sidebar */
+  .sidebar{
+    width:220px;
+    background:var(--ink);
+    color:#e8e9ec;
+    display:flex;
+    flex-direction:column;
+    padding:1.5rem 0;
+    flex-shrink:0;
+  }
+  .brand{
+    font-size:20px;
+    font-weight:700;
+    color:#fff;
+    padding:0 1.5rem 1.5rem;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    margin-bottom:1rem;
+    text-transform:uppercase;
+  }
+  .brand span{color:var(--amber);}
+  .brand small{display:block; font-family:'Inter',sans-serif; font-size:11px; font-weight:400; color:var(--steel-light); text-transform:none; letter-spacing:0; margin-top:2px;}
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0.7rem 1.5rem;
+    font-size:14px;
+    font-weight:500;
+    color:#c7cad4;
+    cursor:pointer;
+    border-left:3px solid transparent;
+    text-transform:uppercase;
+  }
+  .nav-item:hover{background:rgba(255,255,255,0.05); color:#fff;}
+  .nav-item.active{
+    background:rgba(217,123,41,0.12);
+    border-left-color:var(--amber);
+    color:#fff;
+  }
+  .nav-dot{width:6px; height:6px; border-radius:50%; background:var(--steel-light);}
+  .nav-item.active .nav-dot{background:var(--amber);}
+
+  /* Main */
+  .main{flex:1; padding:1.75rem 2.25rem; overflow-x:hidden;}
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:1.5rem;
+  }
+  .topbar h1{font-size:24px; font-weight:600; text-transform:uppercase;}
+  .topbar .sub{font-size:13px; color:var(--steel); margin-top:2px; font-family:'Inter',sans-serif;}
+  .today{font-size:13px; color:var(--steel); font-family:'JetBrains Mono',monospace;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* KPI cards */
+  .kpi-row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:1.75rem;}
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:1rem 1.1rem;
+  }
+  .kpi-label{font-size:12px; color:var(--steel); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;}
+  .kpi-value{font-size:26px; font-weight:600; font-family:'Oswald',sans-serif;}
+  .kpi-delta{font-size:12px; margin-top:4px; font-family:'JetBrains Mono',monospace;}
+  .kpi-delta.up{color:var(--green);}
+  .kpi-delta.down{color:var(--red);}
+
+  /* Panels */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:1.25rem 1.4rem;
+    margin-bottom:1.5rem;
+  }
+  .panel-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;}
+  .panel-title{font-size:15px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;}
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:16px;}
+
+  /* State bar signature element */
+  .state-strip{display:flex; flex-direction:column; gap:10px;}
+  .state-row{display:grid; grid-template-columns:110px 1fr 60px; align-items:center; gap:10px; font-size:13px;}
+  .state-name{font-weight:500;}
+  .state-track{background:var(--paper); border-radius:4px; height:16px; overflow:hidden; border:1px solid var(--line);}
+  .state-fill{height:100%; background:linear-gradient(90deg, var(--amber-dark), var(--amber));}
+  .state-val{font-family:'JetBrains Mono',monospace; text-align:right; color:var(--steel);}
+
+  /* Table */
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--steel);
+    padding:0 10px 8px;
+    border-bottom:2px solid var(--line);
+    font-weight:600;
+  }
+  td{padding:9px 10px; border-bottom:1px solid var(--line);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#fbfaf7;}
+  .badge{
+    display:inline-block;
+    font-size:11px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:20px;
+    text-transform:uppercase;
+  }
+  .badge.ok{background:var(--green-tint); color:var(--green);}
+  .badge.low{background:var(--red-tint); color:var(--red);}
+  .badge.mid{background:var(--amber-tint); color:var(--amber-dark);}
+  .badge.pending{background:var(--amber-tint); color:var(--amber-dark);}
+  .badge.delivered{background:var(--green-tint); color:var(--green);}
+
+  /* Forms */
+  .form-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:12px;}
+  label{font-size:11px; text-transform:uppercase; color:var(--steel); display:block; margin-bottom:4px; letter-spacing:0.03em;}
+  input, select{
+    width:100%;
+    height:36px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:0 10px;
+    font-size:13.5px;
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+  }
+  input:focus, select:focus{outline:2px solid var(--amber); outline-offset:1px; border-color:var(--amber);}
+  button{
+    height:36px;
+    padding:0 18px;
+    border-radius:6px;
+    border:1px solid var(--amber-dark);
+    background:var(--amber);
+    color:#fff;
+    font-weight:600;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    cursor:pointer;
+  }
+  button:hover{background:var(--amber-dark);}
+  button.ghost{background:transparent; color:var(--steel); border:1px solid var(--line);}
+  button.ghost:hover{background:var(--paper);}
+  button.danger-link{
+    height:auto; padding:0; border:none; background:none;
+    color:var(--red); text-transform:none; font-weight:500; font-size:12.5px;
+  }
+  button.danger-link:hover{text-decoration:underline; background:none;}
+
+  .empty{padding:2rem; text-align:center; color:var(--steel-light); font-size:13px;}
+
+  @media (max-width: 900px){
+    .kpi-row{grid-template-columns:1fr 1fr;}
+    .grid-2{grid-template-columns:1fr;}
+    .sidebar{width:70px;}
+    .brand small, .nav-item span.label{display:none;}
+    .brand{font-size:0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">Ridge<span>line</span><small>Bajaj Dealer ERP</small></div>
+  <div class="nav-item active" data-view="dashboard"><span class="nav-dot"></span><span class="label">Dashboard</span></div>
+  <div class="nav-item" data-view="inventory"><span class="nav-dot"></span><span class="label">Inventory</span></div>
+  <div class="nav-item" data-view="sales"><span class="nav-dot"></span><span class="label">Sales &amp; Orders</span></div>
+  <div class="nav-item" data-view="customers"><span class="nav-dot"></span><span class="label">Customers</span></div>
+  <div class="nav-item" data-view="finance"><span class="nav-dot"></span><span class="label">Finance</span></div>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="topbar">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="sub">Overview across inventory, sales and customers</div>
+      </div>
+      <div class="today mono" id="todayDate"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">Units in stock</div>
+        <div class="kpi-value" id="kpiStock">-</div>
+        <div class="kpi-delta" id="kpiStockDelta"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Orders this month</div>
+        <div class="kpi-value" id="kpiOrders">-</div>
+        <div class="kpi-delta up">+ live</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Revenue (est.)</div>
+        <div class="kpi-value" id="kpiRevenue">-</div>
+        <div class="kpi-delta up">from orders below</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active customers</div>
+        <div class="kpi-value" id="kpiCustomers">-</div>
+        <div class="kpi-delta">across 6 states</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Sales by state</div></div>
+        <div class="state-strip" id="stateStrip"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Buyers by age group</div></div>
+        <div style="position:relative; height:230px;">
+          <canvas id="ageChart" role="img" aria-label="Donut chart of buyer age group share"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Top-selling models</div></div>
+      <div style="position:relative; height:260px;">
+        <canvas id="modelChart" role="img" aria-label="Bar chart of units sold per Bajaj model"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="view" id="view-inventory">
+    <div class="topbar">
+      <div><h1>Inventory</h1><div class="sub">Bajaj model stock across the showroom</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Add / update model</div></div>
+      <form id="inventoryForm">
+        <div class="form-row">
+          <div><label>Model name</label><input type="text" id="invName" placeholder="e.g. Pulsar NS200" required></div>
+          <div><label>Category</label>
+            <select id="invCategory">
+              <option>Commuter</option><option>Sports</option><option>Cruiser</option><option>Adventure</option><option>Electric</option>
+            </select>
+          </div>
+          <div><label>Price (Rs)</label><input type="number" id="invPrice" min="0" required></div>
+          <div><label>Stock (units)</label><input type="number" id="invStock" min="0" required></div>
+        </div>
+        <button type="submit">Add model</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Current stock</div></div>
+      <table>
+        <thead><tr><th>Model</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+        <tbody id="inventoryTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SALES -->
+  <div class="view" id="view-sales">
+    <div class="topbar">
+      <div><h1>Sales &amp; orders</h1><div class="sub">Record a new order — stock updates automatically</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">New order</div></div>
+      <form id="orderForm">
+        <div class="form-row">
+          <div><label>Customer</label><select id="orderCustomer" required></select></div>
+          <div><label>Model</label><select id="orderModel" required></select></div>
+          <div><label>Quantity</label><input type="number" id="orderQty" min="1" value="1" required></div>
+          <div><label>Status</label>
+            <select id="orderStatus"><option>Pending</option><option>Delivered</option></select>
+          </div>
+        </div>
+        <button type="submit">Create order</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Order history</div></div>
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Model</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="ordersTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CUSTOMERS -->
+  <div class="view" id="view-customers">
+    <div class="topbar">
+      <div><h1>Customers</h1><div class="sub">Buyer records — state and age feed the dashboard charts</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Add customer</div></div>
+      <form id="customerForm">
+        <div class="form-row">
+          <div><label>Full name</label><input type="text" id="custName" required></div>
+          <div><label>Age</label><input type="number" id="custAge" min="16" max="90" required></div>
+          <div><label>State</label>
+            <select id="custState">
+              <option>Maharashtra</option><option>Uttar Pradesh</option><option>Karnataka</option>
+              <option>Tamil Nadu</option><option>Gujarat</option><option>Bihar</option>
+            </select>
+          </div>
+          <div><label>Phone</label><input type="text" id="custPhone" placeholder="98xxxxxxxx" required></div>
+        </div>
+        <button type="submit">Add customer</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Customer list</div></div>
+      <table>
+        <thead><tr><th>Name</th><th>Age</th><th>State</th><th>Phone</th><th>Orders</th></tr></thead>
+        <tbody id="customersTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- FINANCE -->
+  <div class="view" id="view-finance">
+    <div class="topbar">
+      <div><h1>Finance</h1><div class="sub">Invoices generated automatically from delivered orders</div></div>
+    </div>
+    <div class="kpi-row" style="grid-template-columns:repeat(3,1fr);">
+      <div class="kpi"><div class="kpi-label">Invoiced total</div><div class="kpi-value" id="finTotal">-</div></div>
+      <div class="kpi"><div class="kpi-label">Paid</div><div class="kpi-value" id="finPaid">-</div></div>
+      <div class="kpi"><div class="kpi-label">Outstanding</div><div class="kpi-value" id="finPending">-</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Invoices</div></div>
+      <table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody id="invoiceTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- In-memory state (resets on page reload; this demo doesn't use browser storage) ---------- */
+let models = [
+  { id: 1, name: 'Pulsar 150', category: 'Commuter', price: 118000, stock: 42 },
+  { id: 2, name: 'Pulsar NS200', category: 'Sports', price: 158000, stock: 18 },
+  { id: 3, name: 'Platina 110', category: 'Commuter', price: 78000, stock: 60 },
+  { id: 4, name: 'CT100', category: 'Commuter', price: 65000, stock: 8 },
+  { id: 5, name: 'Avenger Cruise 220', category: 'Cruiser', price: 142000, stock: 12 },
+  { id: 6, name: 'Dominar 400', category: 'Adventure', price: 246000, stock: 6 },
+  { id: 7, name: 'Chetak (EV)', category: 'Electric', price: 135000, stock: 22 },
+];
+
+let customers = [
+  { id: 1, name: 'Rohit Sharma', age: 24, state: 'Maharashtra', phone: '9820011223' },
+  { id: 2, name: 'Priya Nair', age: 29, state: 'Karnataka', phone: '9845112233' },
+  { id: 3, name: 'Anil Kumar', age: 35, state: 'Uttar Pradesh', phone: '9198765432' },
+  { id: 4, name: 'Divya Reddy', age: 22, state: 'Tamil Nadu', phone: '9944556677' },
+];
+
+let orders = [
+  { id: 101, customerId: 1, modelId: 2, qty: 1, status: 'Delivered', date: '2026-07-02' },
+  { id: 102, customerId: 2, modelId: 1, qty: 1, status: 'Delivered', date: '2026-07-10' },
+  { id: 103, customerId: 3, modelId: 3, qty: 2, status: 'Pending', date: '2026-07-18' },
+];
+
+let nextModelId = 8, nextCustId = 5, nextOrderId = 104;
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('view-' + item.dataset.view).classList.add('active');
+  });
+});
+
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+/* ---------- Helpers ---------- */
+function fmtRs(n){ return '\u20b9' + Number(n).toLocaleString('en-IN'); }
+function modelById(id){ return models.find(m => m.id === id); }
+function custById(id){ return customers.find(c => c.id === id); }
+
+/* ---------- Charts (created once, updated via .update()) ---------- */
+let ageChart, modelChart;
+
+function initCharts(){
+  ageChart = new Chart(document.getElementById('ageChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4'] }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+    }
+  });
+  modelChart = new Chart(document.getElementById('modelChart'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ label: 'Units sold', data: [], backgroundColor: '#d97b29', borderRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+}
+
+/* ---------- Render functions ---------- */
+function renderInventory(){
+  const tbody = document.getElementById('inventoryTable');
+  if(models.length === 0){ tbody.innerHTML = '<tr><td colspan="6" class="empty">No models yet — add one above.</td></tr>'; return; }
+  tbody.innerHTML = models.map(m => {
+    let badge = m.stock <= 10 ? 'low' : (m.stock <= 25 ? 'mid' : 'ok');
+    let badgeText = m.stock <= 10 ? 'Low stock' : (m.stock <= 25 ? 'Moderate' : 'Healthy');
+    return `<tr>
+      <td>${m.name}</td>
+      <td>${m.category}</td>
+      <td class="mono">${fmtRs(m.price)}</td>
+      <td class="mono">${m.stock}</td>
+      <td><span class="badge ${badge}">${badgeText}</span></td>
+      <td><button class="danger-link" onclick="deleteModel(${m.id})">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCustomerDropdown(){
+  document.getElementById('orderCustomer').innerHTML = customers.map(c => `<option value="${c.id}">${c.name} — ${c.state}</option>`).join('');
+}
+function renderModelDropdown(){
+  document.getElementById('orderModel').innerHTML = models.map(m => `<option value="${m.id}">${m.name} (${m.stock} in stock)</option>`).join('');
+}
+
+function renderOrders(){
+  const tbody = document.getElementById('ordersTable');
+  if(orders.length === 0){ tbody.innerHTML = '<tr><td colspan="7" class="empty">No orders yet.</td></tr>'; return; }
+  tbody.innerHTML = orders.slice().reverse().map(o => {
+    const c = custById(o.customerId), m = modelById(o.modelId);
+    const total = m ? m.price * o.qty : 0;
+    const badge = o.status === 'Delivered' ? 'delivered' : 'pending';
+    return `<tr>
+      <td class="mono">#${o.id}</td>
+      <td>${c ? c.name : 'Deleted customer'}</td>
+      <td>${m ? m.name : 'Deleted model'}</td>
+      <td class="mono">${o.qty}</td>
+      <td class="mono">${fmtRs(total)}</td>
+      <td><span class="badge ${badge}">${o.status}</span></td>
+      <td class="mono">${o.date}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCustomers(){
+  const tbody = document.getElementById('customersTable');
+  if(customers.length === 0){ tbody.innerHTML = '<tr><td colspan="5" class="empty">No customers yet.</td></tr>'; return; }
+  tbody.innerHTML = customers.map(c => {
+    const orderCount = orders.filter(o => o.customerId === c.id).length;
+    return `<tr>
+      <td>${c.name}</td>
+      <td class="mono">${c.age}</td>
+      <td>${c.state}</td>
+      <td class="mono">${c.phone}</td>
+      <td class="mono">${orderCount}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFinance(){
+  const delivered = orders.filter(o => o.status === 'Delivered');
+  const pending = orders.filter(o => o.status === 'Pending');
+  const amount = o => { const m = modelById(o.modelId); return m ? m.price * o.qty : 0; };
+  const paidTotal = delivered.reduce((s,o) => s + amount(o), 0);
+  const pendingTotal = pending.reduce((s,o) => s + amount(o), 0);
+
+  document.getElementById('finTotal').textContent = fmtRs(paidTotal + pendingTotal);
+  document.getElementById('finPaid').textContent = fmtRs(paidTotal);
+  document.getElementById('finPending').textContent = fmtRs(pendingTotal);
+
+  const tbody = document.getElementById('invoiceTable');
+  if(orders.length === 0){ tbody.innerHTML = '<tr><td colspan="5" class="empty">No invoices yet.</td></tr>'; return; }
+  tbody.innerHTML = orders.slice().reverse().map(o => {
+    const c = custById(o.customerId);
+    const badge = o.status === 'Delivered' ? 'delivered' : 'pending';
+    const invStatus = o.status === 'Delivered' ? 'Paid' : 'Awaiting payment';
+    return `<tr>
+      <td class="mono">INV-${o.id}</td>
+      <td>${c ? c.name : '-'}</td>
+      <td class="mono">${fmtRs(amount(o))}</td>
+      <td><span class="badge ${badge}">${invStatus}</span></td>
+      <td></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDashboard(){
+  const totalStock = models.reduce((s,m) => s + m.stock, 0);
+  const thisMonthOrders = orders.length;
+  const revenue = orders.reduce((s,o) => { const m = modelById(o.modelId); return s + (m ? m.price*o.qty : 0); }, 0);
+
+  document.getElementById('kpiStock').textContent = totalStock;
+  document.getElementById('kpiStockDelta').textContent = models.filter(m=>m.stock<=10).length + ' model(s) low';
+  document.getElementById('kpiStockDelta').className = 'kpi-delta ' + (models.some(m=>m.stock<=10) ? 'down' : 'up');
+  document.getElementById('kpiOrders').textContent = thisMonthOrders;
+  document.getElementById('kpiRevenue').textContent = fmtRs(revenue);
+  document.getElementById('kpiCustomers').textContent = customers.length;
+
+  // State strip
+  const stateTotals = {};
+  orders.forEach(o => {
+    const c = custById(o.customerId), m = modelById(o.modelId);
+    if(!c || !m) return;
+    stateTotals[c.state] = (stateTotals[c.state] || 0) + m.price * o.qty;
+  });
+  const maxVal = Math.max(1, ...Object.values(stateTotals));
+  const strip = document.getElementById('stateStrip');
+  const entries = Object.entries(stateTotals).sort((a,b) => b[1]-a[1]);
+  strip.innerHTML = entries.length ? entries.map(([state, val]) => `
+    <div class="state-row">
+      <div class="state-name">${state}</div>
+      <div class="state-track"><div class="state-fill" style="width:${Math.round(val/maxVal*100)}%"></div></div>
+      <div class="state-val">${fmtRs(val)}</div>
+    </div>`).join('') : '<div class="empty">Add orders to see state breakdown.</div>';
+
+  // Age chart
+  const buckets = {'18-24':0, '25-30':0, '31-40':0, '41+':0};
+  orders.forEach(o => {
+    const c = custById(o.customerId);
+    if(!c) return;
+    if(c.age <= 24) buckets['18-24']++;
+    else if(c.age <= 30) buckets['25-30']++;
+    else if(c.age <= 40) buckets['31-40']++;
+    else buckets['41+']++;
+  });
+  ageChart.data.labels = Object.keys(buckets);
+  ageChart.data.datasets[0].data = Object.values(buckets);
+  ageChart.update();
+
+  // Model chart
+  const modelUnits = {};
+  orders.forEach(o => { const m = modelById(o.modelId); if(m) modelUnits[m.name] = (modelUnits[m.name]||0) + o.qty; });
+  modelChart.data.labels = Object.keys(modelUnits);
+  modelChart.data.datasets[0].data = Object.values(modelUnits);
+  modelChart.update();
+}
+
+function renderAll(){
+  renderInventory();
+  renderCustomerDropdown();
+  renderModelDropdown();
+  renderOrders();
+  renderCustomers();
+  renderFinance();
+  renderDashboard();
+}
+
+/* ---------- Form handlers ---------- */
+document.getElementById('inventoryForm').addEventListener('submit', e => {
+  e.preventDefault();
+  models.push({
+    id: nextModelId++,
+    name: document.getElementById('invName').value.trim(),
+    category: document.getElementById('invCategory').value,
+    price: Number(document.getElementById('invPrice').value),
+    stock: Number(document.getElementById('invStock').value),
+  });
+  e.target.reset();
+  renderAll();
+});
+
+function deleteModel(id){
+  models = models.filter(m => m.id !== id);
+  renderAll();
+}
+
+document.getElementById('customerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  customers.push({
+    id: nextCustId++,
+    name: document.getElementById('custName').value.trim(),
+    age: Number(document.getElementById('custAge').value),
+    state: document.getElementById('custState').value,
+    phone: document.getElementById('custPhone').value.trim(),
+  });
+  e.target.reset();
+  renderAll();
+});
+
+document.getElementById('orderForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const modelId = Number(document.getElementById('orderModel').value);
+  const qty = Number(document.getElementById('orderQty').value);
+  const model = modelById(modelId);
+  if(!model || model.stock < qty){
+    alert('Not enough stock for this order.');
+    return;
+  }
+  model.stock -= qty;
+  orders.push({
+    id: nextOrderId++,
+    customerId: Number(document.getElementById('orderCustomer').value),
+    modelId: modelId,
+    qty: qty,
+    status: document.getElementById('orderStatus').value,
+    date: new Date().toISOString().slice(0,10),
+  });
+  e.target.reset();
+  document.getElementById('orderQty').value = 1;
+  renderAll();
+});
+
+/* ---------- Init ---------- */
+initCharts();
+renderAll();
+</script>
+</body>
+</html>
